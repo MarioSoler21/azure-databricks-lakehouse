@@ -1,0 +1,49 @@
+# Azure Databricks Lakehouse for B2B orders
+
+A small, reproducible lakehouse on Azure. Terraform creates everything: storage, Databricks, Unity Catalog, permissions, code and the daily job.
+
+**Business question:** how are sales moving by region, and which customers have stopped buying?
+
+```mermaid
+flowchart LR
+  A[(Ordering app<br/>Postgres)] -->|read only,<br/>no personal data| L
+  G[Synthetic orders] --> L[(ADLS Gen2<br/>landing)]
+  L -->|Auto Loader| B[Bronze<br/>raw, append only]
+  B -->|clean + MERGE| S[Silver<br/>typed, deduplicated]
+  S --> O[Gold<br/>star schema + KPIs]
+  O --> Q{Quality checks}
+  O --> P[Power BI]
+```
+
+| Area | What it uses |
+|---|---|
+| Infrastructure | Terraform with remote state, ADLS Gen2, Azure Databricks, Unity Catalog |
+| Processing | PySpark, Delta Lake, Auto Loader, serverless jobs |
+| Modeling | Medallion layers, SCD Type 2 customer dimension, star schema |
+| Security | Managed identity and Entra ID only, storage account keys disabled |
+| Quality | Unit tests in CI, and data checks that fail the job |
+
+## Design decisions
+- **Serverless compute.** Student subscriptions have very few vCPUs, and a small daily job does not need its own cluster.
+- **Business rules are pure functions** in `databricks/transformaciones.py`, so they are tested without a Databricks workspace.
+- **Sales keep the region the customer had on the purchase date** (SCD Type 2), so history does not change when a customer moves.
+- **The job schedule starts paused** to protect the budget.
+
+## Data
+No real data is stored in this repository. There are two ways to run it:
+
+- **Demo:** `generar_demo.py` creates a fictional distributor.
+- **Real source:** `extraer_app.py` reads orders from a B2B ordering app in a read-only session and never selects names, tax IDs, addresses or notes. `ampliar.py` then adds synthetic history that follows the same buying patterns.
+
+Every row carries `origen` (`REAL` or `SINTETICO`) through to Gold, so real and synthetic sales are never mixed in a KPI. Prices carry `precio_fuente` for the same reason.
+
+## Layout
+```
+infra/        Terraform
+databricks/   Notebooks and tested transformations
+ingesta/      App extraction and synthetic data
+scripts/      Remote state setup and upload
+tests/        PySpark tests
+```
+
+Deployment steps (in Spanish): [GUIA.md](GUIA.md)
