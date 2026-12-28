@@ -46,7 +46,14 @@ python3 ingesta/ampliar.py --pedidos 500
 - Corre `ampliar.py` una sola vez, con el número final de pedidos.
 - Para traer pedidos nuevos después: `extraer_app.py --desde 2026-12-01` con el mismo `--precios`, y vuelve a subir.
 
-**B. Solo datos inventados**
+**B. Pedidos exportados a CSV**
+```bash
+python ingesta/convertir_csv.py --precios catalogo.csv --reales pedidos.csv --sinteticos historico.csv
+```
+- Córrelo en tu laptop y sube solo la carpeta `datos/`, nunca los CSV: el script quita nombres, vendedores y notas.
+- Guarda `.clave_clientes`: sin ese archivo, los clientes cambian de código en la próxima carga.
+
+**C. Solo datos inventados**
 ```bash
 python3 ingesta/generar_demo.py --dias 180
 ```
