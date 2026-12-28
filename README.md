@@ -10,8 +10,8 @@ flowchart LR
   G[Synthetic orders] --> L[(ADLS Gen2<br/>landing)]
   L -->|Auto Loader| B[Bronze<br/>raw, append only]
   B -->|clean + MERGE| S[Silver<br/>typed, deduplicated]
-  S --> O[Gold<br/>star schema + KPIs]
-  O --> Q{Quality checks}
+  S --> Q{Quality checks}
+  Q -->|only if all pass| O[Gold<br/>star schema + KPIs]
   O --> P[Power BI]
 ```
 
@@ -21,7 +21,7 @@ flowchart LR
 | Processing | PySpark, Delta Lake, Auto Loader, serverless jobs |
 | Modeling | Medallion layers, SCD Type 2 customer dimension, star schema |
 | Security | Managed identity and Entra ID only, storage account keys disabled |
-| Quality | Unit tests in CI, and data checks that fail the job |
+| Quality | Unit tests in CI, and data checks that stop the job before Gold is updated |
 
 ## Design decisions
 - **Serverless compute.** Student subscriptions have very few vCPUs, and a small daily job does not need its own cluster.
