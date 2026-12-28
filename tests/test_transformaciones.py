@@ -43,6 +43,13 @@ def test_limpia_departamento_y_deja_la_ultima_version(spark):
     assert {(r.cliente_id, r.departamento) for r in t.limpiar("clientes", df).collect()} == {("A", "CORTES"), ("B", "SIN DATO")}
 
 
+def test_unifica_los_nombres_de_un_mismo_departamento(spark):
+    df = clientes(spark, [("A", "SA", "2026-01-01"), ("B", "Isla de la Bahia", "2026-01-01"), ("C", "Islas de la Bahía", "2026-01-01")])
+    esperado = {("A", "CORTES"), ("B", "ISLAS DE LA BAHIA"), ("C", "ISLAS DE LA BAHIA")}
+    for resultado in (t.limpiar("clientes", df), t.dim_cliente(df)):
+        assert {(r.cliente_id, r.departamento) for r in resultado.select("cliente_id", "departamento").collect()} == esperado
+
+
 def test_scd2_ignora_cambios_de_formato(spark):
     df = clientes(spark, [("A", "Cortés", "2026-01-01"), ("A", "CORTES ", "2026-02-01"), ("A", "Yoro", "2026-03-01")])
     filas = t.dim_cliente(df).orderBy("vigente_desde").collect()
