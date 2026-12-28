@@ -89,16 +89,19 @@ def kpi_diario(fact: DataFrame) -> DataFrame:
 
 
 def clientes_en_riesgo(fact: DataFrame) -> DataFrame:
-    """Días sin comprar contra el ritmo normal de cada cliente (mínimo 4 compras)."""
-    corte = fact.agg(F.max("fecha").alias("corte"))
-    w = Window.partitionBy("cliente_id").orderBy("fecha")
-    dias = (fact.select("cliente_id", "fecha").distinct()
+    """Días sin comprar contra el ritmo normal de cada cliente (mínimo 4 compras).
+
+    Una fila por cliente y origen: lo sintético nunca cambia el riesgo real.
+    """
+    corte = fact.groupBy("origen").agg(F.max("fecha").alias("corte"))
+    w = Window.partitionBy("cliente_id", "origen").orderBy("fecha")
+    dias = (fact.select("cliente_id", "origen", "fecha").distinct()
             .withColumn("_intervalo", F.datediff("fecha", F.lag("fecha").over(w))))
     return (
-        dias.groupBy("cliente_id").agg(F.count("*").alias("dias_con_compra"),
-                                       F.max("fecha").alias("ultima_compra"),
-                                       F.round(F.avg("_intervalo"), 1).alias("intervalo_normal"))
-        .where("dias_con_compra >= 4").crossJoin(corte)
+        dias.groupBy("cliente_id", "origen").agg(F.count("*").alias("dias_con_compra"),
+                                                 F.max("fecha").alias("ultima_compra"),
+                                                 F.round(F.avg("_intervalo"), 1).alias("intervalo_normal"))
+        .where("dias_con_compra >= 4").join(corte, "origen")
         .withColumn("dias_sin_comprar", F.datediff("corte", "ultima_compra"))
         .withColumn("riesgo", F.when(F.col("dias_sin_comprar") > 3 * F.col("intervalo_normal"), "ALTO")
                     .when(F.col("dias_sin_comprar") > 2 * F.col("intervalo_normal"), "MEDIO").otherwise("BAJO"))

@@ -75,6 +75,19 @@ def test_calidad_detecta_huerfanos(capas):
     assert t.problemas_de_calidad(roto, fact)["detalle_sin_producto"] > 0
 
 
+def test_el_riesgo_no_mezcla_real_con_sintetico(spark):
+    # Real: compra cada 10 días. Sintético: el mismo cliente, diario y antes de lo real.
+    fact = spark.sql("""
+        select 'A' cliente_id, 'REAL' origen, date_add(date'2026-07-01', cast(id * 10 as int)) fecha from range(4)
+        union all select 'B', 'REAL', date'2026-08-25'
+        union all select 'A', 'SINTETICO', date_add(date'2026-06-01', cast(id as int)) from range(5)""")
+    filas = {(r.cliente_id, r.origen): r for r in t.clientes_en_riesgo(fact).collect()}
+    assert set(filas) == {("A", "REAL"), ("A", "SINTETICO")}
+    real, sint = filas["A", "REAL"], filas["A", "SINTETICO"]
+    assert (real.dias_con_compra, real.intervalo_normal, real.dias_sin_comprar, real.riesgo) == (4, 10.0, 25, "MEDIO")
+    assert (sint.dias_con_compra, sint.intervalo_normal, sint.dias_sin_comprar, sint.riesgo) == (5, 1.0, 0, "BAJO")
+
+
 def test_detecta_clientes_que_dejaron_de_comprar(capas):
     niveles = {r.riesgo: r["count"] for r in t.clientes_en_riesgo(capas[3]).groupBy("riesgo").count().collect()}
     assert niveles.get("ALTO", 0) > 0 and niveles["BAJO"] > niveles["ALTO"]

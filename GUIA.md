@@ -20,7 +20,7 @@ cp infra/terraform.tfvars.example infra/terraform.tfvars
 az account show --query id -o tsv     # este es tu subscription_id
 nano infra/terraform.tfvars
 ```
-Agrega también `correo_alertas` para que Azure te avise del gasto.
+Agrega también `correo_alertas` para que te lleguen avisos del gasto y de fallas del job.
 
 ## 4. Crea la infraestructura
 ```bash
