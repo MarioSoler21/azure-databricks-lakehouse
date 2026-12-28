@@ -2,6 +2,7 @@
 # MAGIC %md
 # MAGIC # Silver: limpieza y MERGE
 # MAGIC Se puede volver a correr sin duplicar: la llave decide si actualiza o inserta.
+# MAGIC Con la misma fecha también actualiza: así un cambio en las reglas llega a lo ya cargado.
 
 # COMMAND ----------
 from delta.tables import DeltaTable
@@ -21,7 +22,7 @@ for entidad, llaves in LLAVES.items():
         (
             DeltaTable.forName(spark, destino).alias("t")
             .merge(nuevos.alias("s"), " AND ".join(f"t.{k} = s.{k}" for k in llaves))
-            .whenMatchedUpdateAll(condition="s.actualizado_en > t.actualizado_en")
+            .whenMatchedUpdateAll(condition="s.actualizado_en >= t.actualizado_en")
             .whenNotMatchedInsertAll()
             .execute()
         )

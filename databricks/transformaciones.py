@@ -18,12 +18,21 @@ LLAVES = {
     "detalle": ["pedido_id", "producto_id"],
 }
 ZONA = "America/Tegucigalpa"
+# Formas en que la app escribe un departamento -> nombre oficial. SA = San Pedro Sula.
+ALIAS_DEPARTAMENTO = {"SA": "CORTES", "ISLA DE LA BAHIA": "ISLAS DE LA BAHIA"}
 
 
 def normalizar(col):
     """' Cortés ' -> 'CORTES'"""
     limpio = F.translate(F.upper(F.trim(col)), "ÁÉÍÓÚÜ", "AEIOUU")
     return F.when(limpio != "", F.regexp_replace(limpio, r"\s+", " "))
+
+
+def departamento_oficial(col):
+    limpio = normalizar(col)
+    for alias, oficial in ALIAS_DEPARTAMENTO.items():
+        limpio = F.when(limpio == alias, oficial).otherwise(limpio)
+    return F.coalesce(limpio, F.lit("SIN DATO"))
 
 
 def ultima_version(df: DataFrame, llaves: list[str]) -> DataFrame:
@@ -35,7 +44,7 @@ def ultima_version(df: DataFrame, llaves: list[str]) -> DataFrame:
 def limpiar(entidad: str, df: DataFrame) -> DataFrame:
     df = df.dropna(subset=LLAVES[entidad])
     if entidad == "clientes":
-        df = df.withColumn("departamento", F.coalesce(normalizar(F.col("departamento")), F.lit("SIN DATO")))
+        df = df.withColumn("departamento", departamento_oficial(F.col("departamento")))
     elif entidad == "productos":
         df = df.withColumn("categoria", F.coalesce(normalizar(F.col("categoria")), F.lit("SIN DATO")))
     elif entidad == "pedidos":
@@ -51,7 +60,7 @@ def dim_cliente(bronze_clientes: DataFrame) -> DataFrame:
     cambios = (
         bronze_clientes.dropna(subset=["cliente_id"])
         .select("cliente_id", F.col("actualizado_en").alias("vigente_desde"),
-                F.coalesce(normalizar(F.col("departamento")), F.lit("SIN DATO")).alias("departamento"))
+                departamento_oficial(F.col("departamento")).alias("departamento"))
         .dropDuplicates(["cliente_id", "vigente_desde"])
         .withColumn("_antes", F.lag("departamento").over(w))
         .where("_antes is null or _antes <> departamento")

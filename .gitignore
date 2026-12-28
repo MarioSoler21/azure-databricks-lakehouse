@@ -11,6 +11,7 @@ backend.hcl
 datos/
 *.csv
 .env
+.clave_clientes
 # Python / Spark
 __pycache__/
 .pytest_cache/

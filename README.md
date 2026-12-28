@@ -44,10 +44,11 @@ Out of 80 customers, 19 were at high risk of having stopped buying, 8 at medium 
 - **The job schedule starts paused** to protect the budget.
 
 ## Data
-No real data is stored in this repository. There are two ways to run it:
+No real data is stored in this repository. There are three ways to run it:
 
 - **Demo:** `generar_demo.py` creates a fictional distributor.
 - **Real source:** `extraer_app.py` reads orders from a B2B ordering app in a read-only session and never selects names, tax IDs, addresses or notes. `ampliar.py` then adds synthetic history that follows the same buying patterns.
+- **CSV export:** `convertir_csv.py` removes names, sellers and notes on your own computer and replaces each customer with a keyed code before anything is uploaded.
 
 Every row carries `origen` (`REAL` or `SINTETICO`) through to Gold, so real and synthetic sales are never mixed in a KPI. Prices carry `precio_fuente` for the same reason.
 
