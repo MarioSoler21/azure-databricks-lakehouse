@@ -13,3 +13,7 @@ output "storage_account" {
 output "catalogo" {
   value = databricks_catalog.this.name
 }
+
+output "web_url" {
+  value = var.web_activa ? "https://${azurerm_public_ip.web[0].fqdn}" : null
+}

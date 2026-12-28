@@ -63,9 +63,19 @@ python3 ingesta/generar_demo.py --dias 180
 bash scripts/subir_datos.sh
 terraform -chdir=infra output job_url
 ```
-Abre ese link y dale **Run now**. Los resultados quedan en Catalog, en el esquema `gold`. En Power BI usa la columna `origen` para ver solo lo real.
+Abre ese link y dale **Run now**. Los resultados quedan en Catalog, en el esquema `gold`. Filtra por la columna `origen` para ver solo lo real.
 
-## 7. Apágalo cuando no lo uses
+## 7. Publica el reporte de muestra (opcional)
+Agrega `web_activa = true` a `infra/terraform.tfvars` y repite `plan` y `apply`. Crea una VM pequeña que sirve `docs/sample-report.html` por HTTPS. Unos minutos después, abre la dirección:
+```bash
+terraform -chdir=infra output -raw web_url
+```
+- Solo muestra datos inventados. No le pongas datos reales: la página es pública.
+- Cobra por hora mientras exista (VM, disco e IP). Para quitarla, cambia a `web_activa = false` y aplica otra vez.
+- Cada hora busca una versión nueva del archivo en `main`. Si usas un fork, cambia `web_pagina`.
+- No tiene SSH. Para revisarla: `az vm run-command invoke -g rg-lakehouse -n <vm> --command-id RunShellScript --scripts "systemctl status caddy update-report"`.
+
+## 8. Apágalo cuando no lo uses
 ```bash
 terraform -chdir=infra destroy
 ```

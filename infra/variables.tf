@@ -37,3 +37,21 @@ variable "job_activo" {
   type        = bool
   default     = false
 }
+
+variable "web_activa" {
+  description = "true = crea la VM que publica el reporte de muestra. Cobra por hora mientras exista."
+  type        = bool
+  default     = false
+}
+
+variable "web_vm_size" {
+  description = "Tamaño de la VM del reporte."
+  type        = string
+  default     = "Standard_B2ats_v2"
+}
+
+variable "web_pagina" {
+  description = "Dirección del HTML que publica la VM."
+  type        = string
+  default     = "https://raw.githubusercontent.com/MarioSoler21/azure-databricks-lakehouse/main/docs/sample-report.html"
+}
