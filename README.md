@@ -25,7 +25,9 @@ flowchart LR
 | Quality | Unit tests in CI, and data checks that stop the job before Gold is updated |
 
 ## Free sample report
-Download [docs/sample-report.html](docs/sample-report.html) and open it in a browser. It is the whole report in one file: no account, install or Azure access needed.
+See it live: <https://lakehousenv3oji.northcentralus.cloudapp.azure.com>
+
+Or download [docs/sample-report.html](docs/sample-report.html) and open it in a browser. It is the whole report in one file: no account, install or Azure access needed.
 
 ![Sales report with a one-sentence summary, date and region filters, and the start of a bar chart of revenue by day.](docs/report.jpg)
 
