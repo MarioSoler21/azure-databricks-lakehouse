@@ -69,7 +69,7 @@ Borra todo este proyecto, datos incluidos. No toca `rg-lab` ni el state (`rg-tfs
 |---|---|
 | Permiso denegado al crear la external location | El rol todavía no se propagó. Espera 5 minutos y repite `plan` y `apply` |
 | `RequestDisallowedByAzure` o región no permitida | Cambia `location` en `terraform.tfvars` |
-| El job dice que serverless no está disponible | Revisa en Databricks que el workspace tenga serverless habilitado |
+| `Serverless compute for workflows is not enabled` al crear el job | En Databricks: tu usuario → *Previews* → activa **Serverless Compute for Workflows and Notebooks**. Espera un minuto y repite `plan` y `apply` |
 | Databricks no autentica con `azure-cli` | Corre `az login --use-device-code` y repite |
 
 ## Antes de publicarlo
