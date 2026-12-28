@@ -12,7 +12,7 @@ flowchart LR
   B -->|clean + MERGE| S[Silver<br/>typed, deduplicated]
   S --> Q{Quality checks}
   Q -->|only if all pass| O[Gold<br/>star schema + KPIs]
-  O --> P[Power BI]
+  O --> W[React report<br/>on a small Azure VM]
 ```
 
 | Area | What it uses |
@@ -21,7 +21,25 @@ flowchart LR
 | Processing | PySpark, Delta Lake, Auto Loader, serverless jobs |
 | Modeling | Medallion layers, SCD Type 2 customer dimension, star schema |
 | Security | Managed identity and Entra ID only, storage account keys disabled |
+| Report | React, no chart library, served over HTTPS by a small Azure VM |
 | Quality | Unit tests in CI, and data checks that stop the job before Gold is updated |
+
+## Free sample report
+Download [docs/sample-report.html](docs/sample-report.html) and open it in a browser. It is the whole report in one file: no account, install or Azure access needed.
+
+![Sales report with a one-sentence summary, date and region filters, and the start of a bar chart of revenue by day.](docs/report.jpg)
+
+Every customer, product and amount in it is made up. The numbers come from the same functions the lakehouse runs, over 180 days of synthetic orders. You can filter by date and region, sort the customers at risk and download them as CSV. It has light and dark themes, works with a keyboard and a screen reader, and fits a phone.
+
+To change it:
+
+```bash
+cd web
+npm ci
+npm run dev       # local preview
+npm test          # checks that every section adds up
+npm run sample    # rebuilds docs/sample-report.html
+```
 
 ## Results of a run
 Demo data only (180 synthetic days), on serverless compute in North Central US, December 2026.
@@ -41,6 +59,7 @@ Out of 80 customers, 19 were at high risk of having stopped buying, 8 at medium 
 - **Serverless compute.** Student subscriptions have very few vCPUs, and a small daily job does not need its own cluster.
 - **Business rules are pure functions** in `databricks/transformaciones.py`, so they are tested without a Databricks workspace.
 - **Sales keep the region the customer had on the purchase date** (SCD Type 2), so history does not change when a customer moves.
+- **The public site only has sample data.** Its VM has no access to the lake or to Databricks, no SSH port, and downloads the page from this repository every hour.
 - **The job schedule starts paused** to protect the budget.
 
 ## Data
@@ -59,7 +78,8 @@ databricks/   Notebooks and tested transformations
 ingesta/      App extraction and synthetic data
 scripts/      Remote state setup and upload
 tests/        PySpark tests
-docs/         Images for this README
+web/          React report and its sample data
+docs/         Sample report and images for this README
 ```
 
 Deployment steps (in Spanish): [GUIA.md](GUIA.md)

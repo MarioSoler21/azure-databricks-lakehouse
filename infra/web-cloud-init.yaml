@@ -1,0 +1,62 @@
+#cloud-config
+package_update: true
+packages: [caddy, curl]
+
+write_files:
+  - path: /etc/caddy/Caddyfile
+    content: |
+      ${dominio} {
+        root * /srv/report
+        encode zstd gzip
+        file_server
+        header {
+          Content-Security-Policy "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+          Strict-Transport-Security "max-age=31536000"
+          X-Content-Type-Options nosniff
+          Referrer-Policy no-referrer
+          Cache-Control "public, max-age=300"
+          -Server
+        }
+      }
+
+  # Trae la página del repo. Si la descarga falla o viene incompleta, deja la que ya estaba.
+  - path: /usr/local/bin/update-report
+    permissions: "0755"
+    content: |
+      #!/bin/sh
+      set -eu
+      mkdir -p /srv/report
+      new=$(mktemp /srv/report/.new.XXXXXX)
+      trap 'rm -f "$new"' EXIT
+      curl -fsS --retry 5 --max-time 60 -o "$new" "${pagina}"
+      grep -q 'id="report-data"' "$new"
+      tail -c 20 "$new" | grep -q '</html>'
+      chmod 644 "$new"
+      mv "$new" /srv/report/index.html
+
+  - path: /etc/systemd/system/update-report.service
+    content: |
+      [Unit]
+      Description=Download the latest report page
+      Wants=network-online.target
+      After=network-online.target
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/local/bin/update-report
+
+  - path: /etc/systemd/system/update-report.timer
+    content: |
+      [Unit]
+      Description=Check for a new report page every hour
+      [Timer]
+      OnBootSec=1min
+      OnUnitActiveSec=1h
+      [Install]
+      WantedBy=timers.target
+
+runcmd:
+  - systemctl daemon-reload
+  - systemctl enable --now update-report.timer
+  - systemctl start update-report.service
+  - systemctl enable caddy
+  - systemctl restart caddy
