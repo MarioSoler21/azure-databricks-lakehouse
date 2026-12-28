@@ -10,7 +10,6 @@ const data = read("public/sample.json").trim();
 if (JSON.parse(data).sample !== true) throw new Error("Only sample data may go into the public file.");
 
 const html = read("dist-single/index.html")
-  .replace(/<script src="[^"]*theme\.js"><\/script>/, () => `<script>${safe(read("public/theme.js"))}</script>`)
   .replace(/<link rel="stylesheet"[^>]*>/, () => `<style>${asset(".css")}</style>`)
   .replace(/<script type="module"[^>]*><\/script>/, "")
   .replace("</body>", () => `<script type="application/json" id="report-data">${data.replaceAll("<", "\\u003c")}</script>\n<script type="module">${safe(asset(".js"))}</script>\n</body>`);

@@ -1,87 +1,178 @@
-# Azure Databricks Lakehouse for B2B orders
+<p align="center">
+  <img src="docs/banner.svg" alt="Azure Databricks Lakehouse: landing, bronze, silver, quality gate, gold and dashboard" width="100%">
+</p>
 
-A small, reproducible lakehouse on Azure. Terraform creates everything: storage, Databricks, Unity Catalog, permissions, code and the daily job.
+<p align="center">
+  <a href="https://github.com/MarioSoler21/azure-databricks-lakehouse/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/MarioSoler21/azure-databricks-lakehouse/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="Terraform" src="https://img.shields.io/badge/Terraform-IaC-7B42BC?logo=terraform&logoColor=white">
+  <img alt="Azure" src="https://img.shields.io/badge/Azure-ADLS%20Gen2-0078D4?logo=microsoftazure&logoColor=white">
+  <img alt="Databricks" src="https://img.shields.io/badge/Databricks-Serverless-FF3621?logo=databricks&logoColor=white">
+  <img alt="Delta Lake" src="https://img.shields.io/badge/Delta%20Lake-Medallion-00ADD4?logo=delta&logoColor=white">
+  <img alt="PySpark" src="https://img.shields.io/badge/PySpark-tested-E25A1C?logo=apachespark&logoColor=white">
+  <img alt="React" src="https://img.shields.io/badge/React%2019-no%20chart%20lib-61DAFB?logo=react&logoColor=black">
+</p>
 
-**Business question:** how are sales moving by region, and which customers have stopped buying?
+<p align="center">
+  <b>End-to-end data platform on Azure</b>: Terraform provisions storage, Databricks, Unity Catalog, identity and a serverless job;<br>
+  PySpark turns raw B2B orders into a star schema; an interactive dashboard turns Gold into statistics and churn risk.
+</p>
+
+<p align="center">
+  <a href="docs/sample-report.html"><b>Dashboard (single HTML file)</b></a> ·
+  <a href="#-architecture"><b>Architecture</b></a> ·
+  <a href="#-infrastructure-as-code"><b>Terraform</b></a> ·
+  <a href="#-quick-start"><b>Quick start</b></a>
+</p>
+
+---
+
+## The dashboard
+
+![Dashboard: KPIs with period-over-period change, daily revenue with previous period and 7-day moving average, descriptive statistics, revenue by region, category mix and weekday heatmap](docs/dashboard.png)
+
+Every chart is hand-built SVG, filters cross-link, and the numbers come from the same functions the lakehouse runs.
+
+| Panel | Question it answers | Technique |
+|---|---|---|
+| **KPIs** | Are we up or down? | Period-over-period Δ, weekly sparklines |
+| **Daily performance** | What is the trend under the noise? | 7-day moving average, OLS trend line, previous-period overlay |
+| **Descriptive stats** | How volatile is demand? | μ, σ, median, coefficient of variation, R², HHI |
+| **Region / category** | Where does revenue come from? | Click-to-filter bars and donut, ghost marker for last period |
+| **Weekday heatmap** | When does each region buy? | Average revenue per calendar day, sequential scale |
+| **Order distribution** | What does a typical order look like? | Histogram with median, mean, P90 |
+| **Concentration** | How dependent are we on a few customers? | Lorenz curve, Gini, Pareto 80/20 |
+| **Churn risk map** | Who stopped buying? | Days idle vs usual interval, 2× / 3× thresholds |
+
+![Order value histogram, customer Lorenz curve, churn risk scatter and the sortable customers-at-risk table](docs/analytics.png)
+
+> **Filters:** 30 / 60 / 90 days or all · multi-select regions · multi-select categories · risk level focus · sortable table with CSV export.
+> All data in the public sample is synthetic.
+
+---
+
+## Architecture
+
+![Interactive engine map inside the dashboard: sources, landing, bronze, silver, quality gate, gold, control plane, Unity Catalog and access connector](docs/engine.png)
 
 ```mermaid
 flowchart LR
-  A[(Ordering app<br/>Postgres)] -->|read only,<br/>no personal data| L
-  G[Synthetic orders] --> L[(ADLS Gen2<br/>landing)]
-  L -->|Auto Loader| B[Bronze<br/>raw, append only]
-  B -->|clean + MERGE| S[Silver<br/>typed, deduplicated]
-  S --> Q{Quality checks}
-  Q -->|only if all pass| O[Gold<br/>star schema + KPIs]
-  O --> W[React report<br/>on a small Azure VM]
+  classDef src fill:#140f2a,stroke:#8b5cf6,color:#e6edf7
+  classDef sto fill:#071a14,stroke:#10b981,color:#e6edf7
+  classDef cmp fill:#06161c,stroke:#22d3ee,color:#e6edf7
+  classDef gate fill:#1c1505,stroke:#fbbf24,color:#e6edf7
+  classDef out fill:#0f2a33,stroke:#22d3ee,color:#e6edf7
+
+  A[(Ordering app<br/>Postgres · read-only)]:::src --> L
+  G[Synthetic generator]:::src --> L
+  C[CSV export<br/>anonymised locally]:::src --> L
+  L[(ADLS Gen2<br/>landing/)]:::sto -->|Auto Loader| B[Bronze<br/>append-only]:::cmp
+  B -->|clean · MERGE| S[Silver<br/>typed · deduplicated]:::cmp
+  S --> Q{Quality gate<br/>6 rules}:::gate
+  Q -->|all pass| O[Gold<br/>star schema · KPIs · risk]:::cmp
+  Q -.->|any fail| X[job stops]:::gate
+  O --> D[Dashboard]:::out
 ```
 
-| Area | What it uses |
-|---|---|
-| Infrastructure | Terraform with remote state, ADLS Gen2, Azure Databricks, Unity Catalog |
-| Processing | PySpark, Delta Lake, Auto Loader, serverless jobs |
-| Modeling | Medallion layers, SCD Type 2 customer dimension, star schema |
-| Security | Managed identity and Entra ID only, storage account keys disabled |
-| Report | React, no chart library, served over HTTPS by a small Azure VM |
-| Quality | Unit tests in CI, and data checks that stop the job before Gold is updated |
+| Layer | What happens | Run (serverless, 180 synthetic days) |
+|---|---|---|
+| **Bronze** | Auto Loader picks up only new JSON files and appends Delta with ingestion time | **62 s** · 2,266 orders · 7,773 lines |
+| **Silver** | Typing, cleaning, `MERGE` upserts, SCD Type 2 customer dimension | **18 s** · 30 duplicate orders removed |
+| **Quality** | Duplicates, orphans, missing keys, invalid amounts: any failure stops the job | **10 s** · 6 / 6 passed |
+| **Gold** | `fact_ventas`, `dim_cliente`, `kpi_diario`, `clientes_en_riesgo` | **17 s** · 7,338 sales lines |
 
-## Free sample report
-See it live: <https://lakehousenv3oji.northcentralus.cloudapp.azure.com>
+<details>
+<summary><b>Job run in Databricks</b></summary>
 
-Or download [docs/sample-report.html](docs/sample-report.html) and open it in a browser. It is the whole report in one file: no account, install or Azure access needed.
+![Databricks job with four tasks in order, all succeeded](docs/job.png)
+</details>
 
-![Sales report with a one-sentence summary, date and region filters, and the start of a bar chart of revenue by day.](docs/report.jpg)
+---
 
-Every customer, product and amount in it is made up. The numbers come from the same functions the lakehouse runs, over 180 days of synthetic orders. You can filter by date and region, sort the customers at risk and download them as CSV. It has light and dark themes, works with a keyboard and a screen reader, and fits a phone.
+## Infrastructure as code
 
-To change it:
+One `terraform apply` builds the whole platform, code and job included. State lives in Azure Storage with Entra ID auth.
+
+```mermaid
+flowchart TB
+  classDef az fill:#06161c,stroke:#0078d4,color:#e6edf7
+  classDef db fill:#1f0d0a,stroke:#ff3621,color:#e6edf7
+  classDef id fill:#1c1505,stroke:#fbbf24,color:#e6edf7
+
+  RG[Resource group]:::az --> ST[Storage · ADLS Gen2<br/>shared keys disabled]:::az
+  RG --> WS[Databricks workspace<br/>Premium]:::db
+  RG --> AC[Access connector<br/>managed identity]:::id
+  AC -->|Storage Blob Data Contributor| ST
+  AC --> CR[Storage credential]:::db
+  CR --> EL[External locations]:::db
+  EL --> CAT[Catalog · bronze / silver / gold<br/>volumes]:::db
+  WS --> NB[Notebooks + shared module]:::db
+  NB --> JOB[Serverless job<br/>4 chained tasks]:::db
+```
+
+| Toggle (`terraform.tfvars`) | Default | Effect |
+|---|---|---|
+| `job_activo` | `false` | Daily 05:00 schedule paused or running |
+| `correo_alertas` | `null` | Monthly budget with email alerts |
+| `web_activa` | `false` | Optional small VM that serves the dashboard over HTTPS |
+
+**Security by design:** no keys or secrets anywhere, only Entra ID and RBAC · storage account keys disabled · the public dashboard has no path to the lake.
+
+---
+
+## Quick start
 
 ```bash
-cd web
-npm ci
-npm run dev       # local preview
-npm test          # checks that every section adds up
-npm run sample    # rebuilds docs/sample-report.html
+# 1. Remote state (once)
+bash scripts/crear_backend.sh
+
+# 2. Platform
+cd infra
+cp terraform.tfvars.example terraform.tfvars   # set subscription_id
+terraform init -backend-config=backend.hcl
+terraform apply
+cd ..
+
+# 3. Data
+python3 ingesta/generar_demo.py --dias 180
+bash scripts/subir_datos.sh
 ```
 
-## Results of a run
-Demo data only (180 synthetic days), on serverless compute in North Central US, December 2026.
+Then run the job from the `job_url` output. Full walkthrough in Spanish: [GUIA.md](GUIA.md).
 
-![Databricks job run with four tasks in order: bronze, silver, quality checks and gold. All of them succeeded.](docs/job.png)
+```bash
+# Dashboard
+cd web && npm ci
+npm run dev        # local preview
+npm test           # every panel adds up to the same revenue
+npm run sample     # rebuilds docs/sample-report.html
+```
 
-| Step | Execution time | Result |
-|---|---|---|
-| Bronze | 62 s | 2,266 orders and 7,773 order lines loaded |
-| Silver | 18 s | 2,236 orders, after removing 30 that the app sent twice |
-| Quality | 10 s | All 6 rules passed |
-| Gold | 17 s | 7,338 sales lines from 2,110 orders, without cancelled ones |
+---
 
-Out of 80 customers, 19 were at high risk of having stopped buying, 8 at medium risk and 53 at low risk.
+## Data and privacy
 
-## Design decisions
-- **Serverless compute.** Student subscriptions have very few vCPUs, and a small daily job does not need its own cluster.
-- **Business rules are pure functions** in `databricks/transformaciones.py`, so they are tested without a Databricks workspace.
-- **Sales keep the region the customer had on the purchase date** (SCD Type 2), so history does not change when a customer moves.
-- **The public site only has sample data.** Its VM has no access to the lake or to Databricks, no SSH port, and downloads the page from this repository every hour.
-- **The job schedule starts paused** to protect the budget.
+| Source | How it stays safe |
+|---|---|
+| **Ordering app** | Read-only session, never selects names, tax IDs, addresses or notes |
+| **CSV export** | Anonymised on your own computer with keyed customer codes before upload |
+| **Synthetic** | Fictional distributor that follows real buying patterns |
 
-## Data
-No real data is stored in this repository. There are three ways to run it:
+Every row carries `origen` (`REAL` / `SINTETICO`) through to Gold, so real and synthetic sales never mix in a KPI.
 
-- **Demo:** `generar_demo.py` creates a fictional distributor.
-- **Real source:** `extraer_app.py` reads orders from a B2B ordering app in a read-only session and never selects names, tax IDs, addresses or notes. `ampliar.py` then adds synthetic history that follows the same buying patterns.
-- **CSV export:** `convertir_csv.py` removes names, sellers and notes on your own computer and replaces each customer with a keyed code before anything is uploaded.
+## Quality
 
-Every row carries `origen` (`REAL` or `SINTETICO`) through to Gold, so real and synthetic sales are never mixed in a KPI. Prices carry `precio_fuente` for the same reason.
+- **Business rules are pure functions** (`databricks/transformaciones.py`) tested with PySpark in CI.
+- **Data checks** stop the job before Gold.
+- **CI:** pytest + PySpark, `terraform fmt` / `validate`, dashboard tests and build.
 
 ## Layout
-```
-infra/        Terraform
-databricks/   Notebooks and tested transformations
-ingesta/      App extraction and synthetic data
-scripts/      Remote state setup and upload
-tests/        PySpark tests
-web/          React report and its sample data
-docs/         Sample report and images for this README
-```
 
-Deployment steps (in Spanish): [GUIA.md](GUIA.md)
+```
+infra/        Terraform: Azure + Databricks + Unity Catalog + job
+databricks/   Notebooks and the tested transformation module
+ingesta/      App extraction, anonymiser, synthetic data
+scripts/      Remote state and upload helpers
+tests/        PySpark tests
+web/          React dashboard and its sample data
+docs/         Single-file dashboard and README images
+```

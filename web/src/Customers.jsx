@@ -1,20 +1,19 @@
 import { useMemo, useState } from "react";
-import { count, longDate } from "./format.js";
+import { SHAPES, STATUS } from "./charts.jsx";
+import { count, shortDate } from "./format.js";
 import { sortCustomers, toCsv } from "./report.js";
 
 const COLUMNS = [
   ["code", "Customer"], ["region", "Region"], ["lastOrder", "Last order"],
-  ["usualGap", "Usual interval (days)", true], ["daysSince", "Days since last order", true], ["level", "Risk"],
+  ["usualGap", "Gap (d)", true], ["daysSince", "Idle (d)", true], ["ratio", "Ratio", true], ["level", "Risk"],
 ];
-const FIRST = 10;
+const FIRST = 8;
 
-// Three different shapes, so the level never depends on colour.
-const SHAPES = { High: "M6 1 11.5 11H.5z", Medium: "M6 .5 11.5 6 6 11.5.5 6z", Low: "M6 1.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z" };
-
-export default function Customers({ customers, asOf, sample, announce }) {
-  const [sort, setSort] = useState({ key: "level", direction: "descending" });
+export default function Customers({ customers, focus, sample, announce }) {
+  const [sort, setSort] = useState({ key: "ratio", direction: "descending" });
   const [open, setOpen] = useState(false);
-  const sorted = useMemo(() => sortCustomers(customers, sort), [customers, sort]);
+  const list = useMemo(() => (focus ? customers.filter((c) => c.level === focus) : customers), [customers, focus]);
+  const sorted = useMemo(() => sortCustomers(list, sort), [list, sort]);
   const shown = open ? sorted : sorted.slice(0, FIRST);
 
   const sortBy = (key, label) => {
@@ -30,53 +29,57 @@ export default function Customers({ customers, asOf, sample, announce }) {
     announce("CSV download started.");
   };
 
+  if (!customers.length) return <p className="muted">No customers in this selection have enough orders to score.</p>;
   return (
-    <section aria-labelledby="risk-title">
-      <div className="heading">
-        <h2 id="risk-title">Customers at risk</h2>
-        {customers.length > 0 && <button type="button" onClick={download}>Download customers (CSV)</button>}
+    <>
+      <div className="table-bar">
+        <span className="muted">{count(list.length)} customers{focus ? ` · ${focus}` : ""}</span>
+        <button type="button" className="ghost-btn" onClick={download}>↓ CSV</button>
       </div>
-      <p className="note">
-        High means more than three times the customer’s usual interval without an order. Medium means more than twice.
-        Measured on {longDate(asOf)}, whatever the date range. The region filter applies.
-      </p>
-      {customers.length === 0 ? <p>No customers in this region have enough orders to measure.</p> : (
-        <>
-          <div className="scroll" role="region" aria-labelledby="risk-table" tabIndex={0}>
-            <table>
-              <caption id="risk-table" className="hidden">Customers by risk of having stopped buying</caption>
-              <thead>
-                <tr>
-                  {COLUMNS.map(([key, label, numeric]) => (
-                    <th key={key} scope="col" className={numeric ? "num" : undefined} aria-sort={sort.key === key ? sort.direction : undefined}>
-                      <button type="button" className="sort" onClick={() => sortBy(key, label)}>
-                        {label}<span aria-hidden="true">{sort.key === key ? (sort.direction === "ascending" ? "▲" : "▼") : ""}</span>
-                      </button>
-                    </th>
-                  ))}
+      <div className="scroll" role="region" aria-labelledby="risk-table" tabIndex={0}>
+        <table>
+          <caption id="risk-table" className="hidden">Customers by risk of having stopped buying</caption>
+          <thead>
+            <tr>
+              {COLUMNS.map(([key, label, numeric]) => (
+                <th key={key} scope="col" className={numeric ? "num" : undefined} aria-sort={sort.key === key ? sort.direction : undefined}>
+                  <button type="button" className="sort" onClick={() => sortBy(key, label)}>
+                    {label}<span aria-hidden="true">{sort.key === key ? (sort.direction === "ascending" ? " ▲" : " ▼") : ""}</span>
+                  </button>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((c) => {
+              const ratio = c.daysSince / c.usualGap;
+              return (
+                <tr key={c.code}>
+                  <th scope="row">{c.code}</th>
+                  <td>{c.regionName}</td>
+                  <td><time dateTime={c.lastOrder}>{shortDate(c.lastOrder)}</time></td>
+                  <td className="num">{c.usualGap.toFixed(1)}</td>
+                  <td className="num">{count(c.daysSince)}</td>
+                  <td className="num">
+                    <span className="ratio" aria-hidden="true"><span style={{ width: `${Math.min(100, (ratio / 6) * 100)}%`, background: STATUS[c.level] }} /></span>
+                    {ratio.toFixed(1)}×
+                  </td>
+                  <td>
+                    <span className="level">
+                      <svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d={SHAPES[c.level]} fill={STATUS[c.level]} /></svg>{c.level}
+                    </span>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {shown.map((c) => (
-                  <tr key={c.code}>
-                    <th scope="row">{c.code}</th>
-                    <td>{c.regionName}</td>
-                    <td><time dateTime={c.lastOrder}>{longDate(c.lastOrder)}</time></td>
-                    <td className="num">{c.usualGap.toFixed(1)}</td>
-                    <td className="num">{count(c.daysSince)}</td>
-                    <td><span className={`level ${c.level.toLowerCase()}`}><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d={SHAPES[c.level]} /></svg>{c.level}</span></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {customers.length > FIRST && (
-            <button type="button" className="more" aria-expanded={open} onClick={() => setOpen(!open)}>
-              {open ? `Show the first ${FIRST}` : `Show all ${count(customers.length)} customers`}
-            </button>
-          )}
-        </>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {list.length > FIRST && (
+        <button type="button" className="more" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? `Show top ${FIRST}` : `Show all ${count(list.length)}`}
+        </button>
       )}
-    </section>
+    </>
   );
 }

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-label="Azure Databricks Lakehouse: Terraform, Auto Loader, Delta Lake, Unity Catalog">
+  <defs>
+    <linearGradient id="title" x1="0" x2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="0.55" stop-color="#22d3ee"/><stop offset="1" stop-color="#a78bfa"/>
+    </linearGradient>
+    <radialGradient id="g1" cx="0.12" cy="0" r="0.7"><stop offset="0" stop-color="#22d3ee" stop-opacity="0.28"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></radialGradient>
+    <radialGradient id="g2" cx="0.95" cy="0.1" r="0.6"><stop offset="0" stop-color="#a78bfa" stop-opacity="0.28"/><stop offset="1" stop-color="#a78bfa" stop-opacity="0"/></radialGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#94c5ff" stroke-opacity="0.07"/></pattern>
+    <filter id="neon" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <style>
+      .mono { font-family: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+      .sans { font-family: "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif; }
+      .flow { stroke-dasharray: 6 6; animation: d 1.4s linear infinite; }
+      @keyframes d { to { stroke-dashoffset: -12; } }
+      @media (prefers-reduced-motion: reduce) { .flow { animation: none; } }
+    </style>
+  </defs>
+  <rect width="1200" height="300" rx="18" fill="#05070d"/>
+  <rect width="1200" height="300" rx="18" fill="url(#grid)"/>
+  <rect width="1200" height="300" rx="18" fill="url(#g1)"/>
+  <rect width="1200" height="300" rx="18" fill="url(#g2)"/>
+  <rect x="0.5" y="0.5" width="1199" height="299" rx="18" fill="none" stroke="#22d3ee" stroke-opacity="0.25"/>
+
+  <g transform="translate(56 54)">
+    <path d="M18 0 34 9v18L18 36 2 27V9z" fill="none" stroke="#22d3ee" stroke-width="2" filter="url(#neon)"/>
+    <path d="M10 14 18 9.5l8 4.5-8 4.5zM10 20l8 4.5 8-4.5" fill="none" stroke="#a78bfa" stroke-width="1.8"/>
+    <text x="50" y="24" class="mono" font-size="15" font-weight="700" letter-spacing="2.4" fill="#e6edf7">LAKEHOUSE<tspan fill="#22d3ee">//</tspan>ANALYTICS</text>
+  </g>
+  <text x="56" y="150" class="sans" font-size="52" font-weight="800" letter-spacing="-1.5" fill="url(#title)">Azure Databricks Lakehouse</text>
+  <text x="58" y="188" class="mono" font-size="16" fill="#8b9bb4">B2B orders → medallion layers → statistics &amp; churn risk. One terraform apply.</text>
+
+  <g class="mono" font-size="13" font-weight="600" transform="translate(56 222)">
+    <g><rect width="118" height="34" rx="8" fill="#0b1222" stroke="#8b5cf6"/><text x="59" y="22" text-anchor="middle" fill="#c4b5fd">landing</text></g>
+    <path class="flow" d="M124 17H156" stroke="#22d3ee" stroke-width="2"/>
+    <g transform="translate(162 0)"><rect width="118" height="34" rx="8" fill="#0b1222" stroke="#22d3ee"/><text x="59" y="22" text-anchor="middle" fill="#a5f3fc">bronze</text></g>
+    <path class="flow" d="M286 17H318" stroke="#22d3ee" stroke-width="2"/>
+    <g transform="translate(324 0)"><rect width="118" height="34" rx="8" fill="#0b1222" stroke="#22d3ee"/><text x="59" y="22" text-anchor="middle" fill="#a5f3fc">silver</text></g>
+    <path class="flow" d="M448 17H480" stroke="#22d3ee" stroke-width="2"/>
+    <g transform="translate(486 0)"><rect width="118" height="34" rx="17" fill="#0b1222" stroke="#fbbf24"/><text x="59" y="22" text-anchor="middle" fill="#fde68a">quality gate</text></g>
+    <path class="flow" d="M610 17H642" stroke="#22d3ee" stroke-width="2"/>
+    <g transform="translate(648 0)"><rect width="118" height="34" rx="8" fill="#0b1222" stroke="#22d3ee" filter="url(#neon)"/><text x="59" y="22" text-anchor="middle" fill="#a5f3fc">gold</text></g>
+    <path class="flow" d="M772 17H804" stroke="#22d3ee" stroke-width="2"/>
+    <g transform="translate(810 0)"><rect width="118" height="34" rx="8" fill="#0f2a33" stroke="#22d3ee"/><text x="59" y="22" text-anchor="middle" fill="#e6edf7">dashboard</text></g>
+  </g>
+
+  <g class="mono" font-size="11.5" fill="#6b7b94" text-anchor="end">
+    <text x="1144" y="64">TERRAFORM · AZURERM · DATABRICKS</text>
+    <text x="1144" y="84">DELTA LAKE · AUTO LOADER · UNITY CATALOG</text>
+    <text x="1144" y="104">SERVERLESS JOBS · SCD TYPE 2 · STAR SCHEMA</text>
+  </g>
+  <g transform="translate(1040 222)" class="mono" font-size="12">
+    <circle cx="8" cy="17" r="5" fill="#34d399"><animate attributeName="r" values="4;6;4" dur="2s" repeatCount="indefinite"/></circle>
+    <text x="22" y="21" fill="#34d399">4/4 passed</text>
+  </g>
+</svg>

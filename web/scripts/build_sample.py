@@ -24,6 +24,7 @@ from generar_demo import generar  # noqa: E402
 
 START, DAYS = date(2026, 6, 1), 180
 REGIONS = {"CORTES": "Cortés", "ATLANTIDA": "Atlántida", "YORO": "Yoro", "FRANCISCO MORAZAN": "Francisco Morazán", "COPAN": "Copán"}
+CATEGORIES = {"Pollo": "Chicken", "Cerdo": "Pork", "Res": "Beef", "Embutidos": "Deli", "Congelados": "Frozen"}
 NAMES = {
     "Pollo": ["Whole chicken", "Chicken breast", "Chicken thighs", "Chicken wings", "Drumsticks", "Chicken tenders",
               "Ground chicken", "Chicken livers", "Leg quarters", "Boneless thighs", "Chicken nuggets", "Marinated chicken"],
@@ -62,10 +63,11 @@ def main() -> None:
         spark.stop()
 
     regions, customers = sorted(REGIONS), sorted(home)
-    seen, items = {}, []
+    seen, items, kinds = {}, [], []
     for p in products:
         category = next(c for c in NAMES if p.nombre.startswith(c))
         items.append(NAMES[category][seen.setdefault(category, 0)])
+        kinds.append(list(NAMES).index(category))
         seen[category] += 1
     ri, ci, pi = ({v: i for i, v in enumerate(x)} for x in (regions, customers, [p.producto_id for p in products]))
     if {r.origen for r in sales} != {"SINTETICO"}:
@@ -73,6 +75,7 @@ def main() -> None:
     out = {
         "sample": True, "currency": "HNL", "start": str(START),
         "regions": [REGIONS[r] for r in regions], "products": items, "customers": customers,
+        "categories": list(CATEGORIES.values()), "productCategory": kinds,
         # order, day since start, customer, region, product, quantity, revenue
         "sales": [[r.pedido_id, (r.fecha - START).days, ci[r.cliente_id], ri[r.departamento], pi[r.producto_id],
                    int(r.cantidad), r.venta] for r in sales],
