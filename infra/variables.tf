@@ -21,7 +21,7 @@ variable "proyecto" {
 }
 
 variable "correo_alertas" {
-  description = "Correo para avisos de gasto. null = no crear presupuesto."
+  description = "Correo para avisos de gasto y de fallas del job. null = sin avisos ni presupuesto."
   type        = string
   default     = null
 }

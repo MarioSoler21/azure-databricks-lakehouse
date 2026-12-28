@@ -55,9 +55,11 @@ def ampliar(salida: Path, cuantos: int, semilla: int = 42) -> dict:
             base = rnd.choice(reales)  # al azar entre pedidos = respeta la frecuencia de cada cliente
             creado = base["_dt"].replace(year=dia.year, month=dia.month, day=dia.day)
             nuevo = PRIMER_ID + len(pedidos)
-            entrega = datetime.fromisoformat(base["fecha_entrega"]).date() - base["_dt"].date()
+            entrega = None
+            if base["fecha_entrega"]:  # hay pedidos reales sin fecha de entrega
+                entrega = dia + (datetime.fromisoformat(base["fecha_entrega"]).date() - base["_dt"].date())
             pedidos.append({"pedido_id": nuevo, "cliente_id": base["cliente_id"], "creado_en": creado,
-                            "fecha_entrega": dia + entrega, "canal": base["canal"], "estado": base["estado"],
+                            "fecha_entrega": entrega, "canal": base["canal"], "estado": base["estado"],
                             "origen": "SINTETICO"})
             for linea in canastas[base["pedido_id"]]:
                 detalle.append({**linea, "pedido_id": nuevo,

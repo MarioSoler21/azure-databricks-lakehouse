@@ -10,8 +10,8 @@ flowchart LR
   G[Synthetic orders] --> L[(ADLS Gen2<br/>landing)]
   L -->|Auto Loader| B[Bronze<br/>raw, append only]
   B -->|clean + MERGE| S[Silver<br/>typed, deduplicated]
-  S --> O[Gold<br/>star schema + KPIs]
-  O --> Q{Quality checks}
+  S --> Q{Quality checks}
+  Q -->|only if all pass| O[Gold<br/>star schema + KPIs]
   O --> P[Power BI]
 ```
 
@@ -21,7 +21,21 @@ flowchart LR
 | Processing | PySpark, Delta Lake, Auto Loader, serverless jobs |
 | Modeling | Medallion layers, SCD Type 2 customer dimension, star schema |
 | Security | Managed identity and Entra ID only, storage account keys disabled |
-| Quality | Unit tests in CI, and data checks that fail the job |
+| Quality | Unit tests in CI, and data checks that stop the job before Gold is updated |
+
+## Results of a run
+Demo data only (180 synthetic days), on serverless compute in North Central US, December 2026.
+
+![Databricks job run with four tasks in order: bronze, silver, quality checks and gold. All of them succeeded.](docs/job.png)
+
+| Step | Execution time | Result |
+|---|---|---|
+| Bronze | 62 s | 2,266 orders and 7,773 order lines loaded |
+| Silver | 18 s | 2,236 orders, after removing 30 that the app sent twice |
+| Quality | 10 s | All 6 rules passed |
+| Gold | 17 s | 7,338 sales lines from 2,110 orders, without cancelled ones |
+
+Out of 80 customers, 19 were at high risk of having stopped buying, 8 at medium risk and 53 at low risk.
 
 ## Design decisions
 - **Serverless compute.** Student subscriptions have very few vCPUs, and a small daily job does not need its own cluster.
@@ -44,6 +58,7 @@ databricks/   Notebooks and tested transformations
 ingesta/      App extraction and synthetic data
 scripts/      Remote state setup and upload
 tests/        PySpark tests
+docs/         Images for this README
 ```
 
 Deployment steps (in Spanish): [GUIA.md](GUIA.md)

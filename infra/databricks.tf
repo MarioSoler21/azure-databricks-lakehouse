@@ -52,7 +52,7 @@ resource "databricks_volume" "checkpoints" {
 # ---------- Código ----------
 locals {
   carpeta   = "/Shared/${var.proyecto}"
-  notebooks = ["01_bronze", "02_silver", "03_gold", "04_calidad"]
+  notebooks = ["01_bronze", "02_silver", "03_calidad", "04_gold"]
 }
 
 resource "databricks_directory" "codigo" {
@@ -71,7 +71,7 @@ resource "databricks_notebook" "etl" {
   language = "PYTHON"
 }
 
-# ---------- Job: bronze -> silver -> gold -> calidad (serverless) ----------
+# ---------- Job: bronze -> silver -> calidad -> gold (serverless) ----------
 resource "databricks_job" "etl" {
   name                = "etl-${var.proyecto}"
   max_concurrent_runs = 1
@@ -95,6 +95,13 @@ resource "databricks_job" "etl" {
           task_key = depends_on.value
         }
       }
+    }
+  }
+
+  dynamic "email_notifications" {
+    for_each = var.correo_alertas == null ? [] : [var.correo_alertas]
+    content {
+      on_failure = [email_notifications.value]
     }
   }
 
