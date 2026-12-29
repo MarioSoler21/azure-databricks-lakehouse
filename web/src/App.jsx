@@ -161,7 +161,7 @@ export default function App() {
       <header className="top">
         <a className="logo" href={REPO} aria-label="Lakehouse Analytics on GitHub">
           <svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" x2="1"><stop stopColor="#22d3ee" /><stop offset="1" stopColor="#a78bfa" /></linearGradient></defs><path d="M16 2 29 9.5v13L16 30 3 22.5v-13z" fill="none" stroke="url(#lg)" strokeWidth="2" /><path d="M9 13.5 16 9.5l7 4-7 4zM9 18.5l7 4 7-4" fill="none" stroke="#22d3ee" strokeWidth="1.6" /></svg>
-          <span>LAKEHOUSE<b>//</b>ANALYTICS</span>
+          <span>LAKEHOUSE<b>{"//"}</b>ANALYTICS</span>
         </a>
         <p className="stack">Azure Databricks · Delta Lake · Unity Catalog · Terraform</p>
         <div className="top-right">

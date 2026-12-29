@@ -1,0 +1,5 @@
+# Direct dependencies. After editing, regenerate requirements-dev.txt with:
+#   uv pip compile requirements-dev.in --universal --python-version 3.12 --generate-hashes -o requirements-dev.txt
+pyspark==4.0.1
+pytest==9.2.0
+psycopg[binary]==3.3.11
